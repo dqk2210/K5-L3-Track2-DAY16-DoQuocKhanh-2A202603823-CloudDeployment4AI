@@ -61,13 +61,21 @@ stack_output() {
     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text
 }
 
+file_uri() {
+  local path=$1
+  if command -v cygpath >/dev/null 2>&1; then
+    path=$(cygpath -m "$path")
+  fi
+  printf 'file://%s' "$path"
+}
+
 apply_stack() {
   local -a role_flags=()
   if [[ -n ${AWS_CLOUDFORMATION_ROLE_ARN:-} ]]; then
     role_flags=(--role-arn "$AWS_CLOUDFORMATION_ROLE_ARN")
   fi
   if [[ $# == 0 ]]; then
-    aw cloudformation create-stack --stack-name "$name" --template-body "file://$root/aws/infra.yaml" \
+    aw cloudformation create-stack --stack-name "$name" --template-body "$(file_uri "$root/aws/infra.yaml")" \
       --capabilities CAPABILITY_IAM --tags "Key=course,Value=day16" "Key=day16_owner,Value=$owner" \
       "${role_flags[@]+"${role_flags[@]}"}" --parameters "ParameterKey=StudentCidr,ParameterValue=$student_cidr"
     aw cloudformation wait stack-create-complete --stack-name "$name"
@@ -202,14 +210,14 @@ case "$action" in
     trap 'rm -f "$key_input"' EXIT
     python3 "$root/app/read_key.py" "$env_file" > "$key_input"
     aw secretsmanager create-secret --name "day16/$name/llm-api-key/$provider" \
-      --secret-string "file://$key_input" --tags Key=course,Value=day16 --query ARN --output text
+      --secret-string "$(file_uri "$key_input")" --tags Key=course,Value=day16 --query ARN --output text
     ;;
   endpoint) endpoint ;;
   verify)
     url=$(endpoint)
     DAY16_SERVICE_URL="$url" python3 "$root/app/smoke.py"
     ;;
-  logs) aw logs tail "/ecs/$name" --since 30m ;;
+  logs) MSYS_NO_PATHCONV=1 aw logs tail "/ecs/$name" --since 30m ;;
   destroy)
     load_cli_state
     state=$(stack_state)
