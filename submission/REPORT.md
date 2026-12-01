@@ -36,10 +36,10 @@ DAY16_SMOKE {"status": "ok", "version": "v1", "model": "gemini-3.6-flash", "prov
 
 ## Danh tính, đường request và secret
 
-- **Danh tính deploy**: IAM user (`day16-2A202603823`, profile `day16` trong AWS Account `264871575199`) chạy `./aws/lab.sh deploy v1` để tạo/cập nhật CloudFormation stack, build và push image lên ECR, tạo ECS service.
+- **Danh tính deploy**: IAM user (`day16-2A202603823`, profile `day16` trong AWS Account `<AWS_ACCOUNT_ID>`) chạy `./aws/lab.sh deploy v1` để tạo/cập nhật CloudFormation stack, build và push image lên ECR, tạo ECS service.
 - **Danh tính runtime**: ECS Task Execution Role do CloudFormation tạo cho stack `day16-2a202603823`, chỉ có quyền kéo image từ ECR repo của stack, ghi log vào CloudWatch log group `/ecs/day16-2a202603823` và đọc đúng ARN của secret trong Secrets Manager. Container không cần ECS Task Role riêng vì chỉ gọi HTTPS ra Gemini API.
 - **Đường request**: Request đi từ máy gọi (`STUDENT_CIDR` `/32`) → Internet Gateway → VPC public subnet → Security Group (chỉ cho phép TCP cổng `8080` từ IPv4 `/32` của học viên) → Public IPv4 của task ECS Fargate → container Uvicorn lắng nghe tại `0.0.0.0:8080`.
-- **Nơi lưu và cách nhận secret**: `LLM_API_KEY` được lưu trong AWS Secrets Manager (`day16/day16-2a202603823/llm-api-key/gemini`). Khi task khởi động, ECS Task Execution Role đọc secret theo ARN và inject vào biến môi trường `LLM_API_KEY` của container qua trường `Secrets` trong Task Definition.
+- **Nơi lưu và cách nhận secret**: `LLM_API_KEY` được lưu trong AWS Secrets Manager dưới dạng secret do học viên tự tạo bằng `./aws/lab.sh create-secret` (`day16/day16-2a202603823/llm-api-key/gemini`). Khi task khởi động, ECS Task Execution Role đọc secret theo ARN và inject vào biến môi trường `LLM_API_KEY` của container qua trường `Secrets` trong Task Definition.
 
 ## Dọn tài nguyên
 
@@ -51,7 +51,7 @@ cleanup_ok lab=day16-2a202603823
 - **Xóa AWS Secrets Manager secret (`aws secretsmanager delete-secret --region "$AWS_REGION" --secret-id "$AWS_LLM_SECRET_ARN"`)**:
 ```json
 {
-    "ARN": "arn:aws:secretsmanager:ap-southeast-2:264871575199:secret:day16/day16-2a202603823/llm-api-key/gemini-WsYF0p",
+    "ARN": "arn:aws:secretsmanager:ap-southeast-2:<AWS_ACCOUNT_ID>:secret:day16/day16-2a202603823/llm-api-key/gemini-WsYF0p",
     "Name": "day16/day16-2a202603823/llm-api-key/gemini",
     "DeletionDate": "2026-12-31T11:38:02.979000+07:00"
 }
